@@ -5,8 +5,26 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 
+import java.io.InputStream;
+
 public class SpriteLoader {
     public static BufferedImage load(String path) {
+        // 1. Try loading as ClassLoader resource (works inside JAR and local classpath)
+        try {
+            String resourcePath = path.replace("\\", "/");
+            InputStream is = SpriteLoader.class.getClassLoader().getResourceAsStream(resourcePath);
+            if (is != null) {
+                try {
+                    return ImageIO.read(is);
+                } finally {
+                    is.close();
+                }
+            }
+        } catch (Exception e) {
+            // Ignore and fall back to local file load
+        }
+
+        // 2. Fall back to standard local file reading
         File file = new File(path);
         if (!file.exists()) {
             return null; // Silent fallback
@@ -14,8 +32,7 @@ public class SpriteLoader {
         try {
             return ImageIO.read(file);
         } catch (IOException e) {
-            System.err.println("Failed to load sprite: " + path);
-            e.printStackTrace();
+            System.err.println("Failed to load sprite fallback: " + path);
             return null;
         }
     }
